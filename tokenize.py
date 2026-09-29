@@ -1,6 +1,7 @@
 import re
+import tiktoken
 
-class SimpleTokenizerV2:
+class SimpleTokenizer:
     def __init__(self, vocab):
         self.str_to_int = vocab
         self.int_to_str = {i:s for s,i in vocab.items()}
@@ -22,27 +23,37 @@ class SimpleTokenizerV2:
     
 
 if __name__ == "__main__":
-    with open('the-verdict.txt', 'r') as f:
-        raw_text = f.read()
+    # with open('the-verdict.txt', 'r') as f:
+    #     raw_text = f.read()
 
-    preprocessed = re.split(r'([,.?_!"()\']|--|\s)', raw_text)
-    preprocessed = [item for item in preprocessed if item.strip()]
+    # preprocessed = re.split(r'([,.?_!"()\']|--|\s)', raw_text)
+    # preprocessed = [item for item in preprocessed if item.strip()]
 
-    all_words = sorted(set(preprocessed))
-    all_words.extend(["<|endoftext|>", "<|unk|>"])
+    # all_words = sorted(set(preprocessed))
+    # all_words.extend(["<|endoftext|>", "<|unk|>"])
 
-    vocab = {word:i for i, word in enumerate(all_words)}
+    # vocab = {word:i for i, word in enumerate(all_words)}
 
-    print(f"vocab size: {len(vocab)}")
+    # print(f"vocab size: {len(vocab)}")
 
-    tokenizer = SimpleTokenizerV2(vocab)
+    # tokenizer = SimpleTokenizer(vocab)
 
-    text = """"It's the last he painted, you know," Mrs. Gisburn said with pardonable pride."""
+    # text = """"It's the last he painted, you know," Mrs. Gisburn said with pardonable pride."""
 
-    ids = tokenizer.encode(text)
+    # ids = tokenizer.encode(text)
 
-    print(f"text ids: {ids}")
+    # print(f"text ids: {ids}")
 
-    text = tokenizer.decode(ids)
+    # text = tokenizer.decode(ids)
 
-    print(f"actual text: {text}")
+    # print(f"actual text: {text}")
+
+    tokenizer = tiktoken.get_encoding('gpt2')
+
+    text = "Hello dear, did u had a good lunch?"
+
+    encodings = tokenizer.encode(text)
+
+    print('tiktoken tokenizing using gpt2 embeddings')
+
+    print(f'encodings: {encodings}')
