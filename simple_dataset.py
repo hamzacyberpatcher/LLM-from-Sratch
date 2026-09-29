@@ -39,9 +39,30 @@ if __name__ == "__main__":
     with open('the-verdict.txt', 'r') as f:
         txt = f.read()
 
-    loader = create_dataloader(txt, batch_size=8, maxlen=8, stride=8)
+    maxlen = 4
+    loader = create_dataloader(txt, batch_size=8, maxlen=maxlen, stride=maxlen)
     dataiter = iter(loader)
 
-    firstitem = next(dataiter)
+    context, desired = next(dataiter)
 
-    print(firstitem)
+    # print("context:")
+    # print(context)
+
+    # print(f"context shape: {context.shape}")
+
+    vocab_size = 50257
+    output_dim = 256
+
+    token_embeddings_layer = torch.nn.Embedding(vocab_size, output_dim)
+
+    token_embeddings = token_embeddings_layer(context)
+
+    context_length = maxlen
+    pos_embedding_layer = torch.nn.Embedding(context_length, output_dim)
+    pos_embeddings = pos_embedding_layer(torch.tensor(range(0, context_length)))
+
+
+    input_embeddings = token_embeddings + pos_embeddings
+
+    print(input_embeddings.shape)
+
