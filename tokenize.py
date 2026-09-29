@@ -50,10 +50,20 @@ if __name__ == "__main__":
 
     tokenizer = tiktoken.get_encoding('gpt2')
 
-    text = "Hello dear, did u had a good lunch?"
+    with open('the-verdict.txt', 'r') as f:
+        raw_text = f.read()
 
-    encodings = tokenizer.encode(text)
+    tokens = tokenizer.encode(raw_text)
 
-    print('tiktoken tokenizing using gpt2 embeddings')
+    tokens = tokens[:20]
 
-    print(f'encodings: {encodings}')
+    print(len(tokens))
+
+    for i in range(1, len(tokens)):
+        context = tokens[:i]
+        desired = tokens[i]
+
+        print(f'{tokenizer.decode(context)} --> {tokenizer.decode([desired])}')
+
+
+
