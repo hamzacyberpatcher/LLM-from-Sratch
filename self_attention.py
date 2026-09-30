@@ -12,32 +12,27 @@ if __name__ == '__main__':
     )
 
     print('inputs')
-
     print(inputs)
 
-    query = inputs[1]
+    attn_scores = torch.empty(inputs.shape[0], inputs.shape[0])
 
-    print(f'query: {query}')
+    print(inputs.shape)
+    print(attn_scores.shape)
 
-    atten_scores_2 = torch.empty(inputs.shape[0])
+    print('attention scores before calcs')
+    print(attn_scores)
 
-    for i, x_i in enumerate(inputs):
-        atten_scores_2[i] = torch.dot(query, x_i)
+    attn_scores = inputs @ inputs.T
 
-    print(f'attention scores before softmax: {atten_scores_2}')
+    print('attention scores after calc')
+    print(attn_scores)
 
-    atten_scores_2 = torch.softmax(atten_scores_2, dim=0)
+    attn_scores = torch.softmax(attn_scores, dim=-1)
 
-    print(f'attention scores before softmax: {atten_scores_2}')
+    print('attention score after softmax')
+    print(attn_scores)
 
-    context_vec_2 = torch.zeros(query.shape)
+    context_vecs = attn_scores @ inputs
 
-    for i, x_i in enumerate(inputs):
-        context_vec_2 += atten_scores_2[i] * x_i
-
-
-    print(f'context vec: {context_vec_2}')
-
-
-
-    
+    print('context vectors')
+    print(context_vecs)
