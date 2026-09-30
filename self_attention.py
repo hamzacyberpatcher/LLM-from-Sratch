@@ -100,6 +100,35 @@ class MaskedDropoutSelfAttention(nn.Module):
 
         return con_vec
 
+class CasualAttention(nn.Module):
+    def __init__(self, d_in, d_out, context_length, bias=False, dropout=0.5):
+        self.d_out = d_out
+        self.W_keys = nn.Linear(d_in, d_out, bias=bias)
+        self.W_queries = nn.Linear(d_in, d_out, bias=bias)
+        self.W_valuse = nn.Linear(d_in, d_out, bias=bias)
+        self.dropout = nn.Dropout(dropout)
+
+        self.register_buffer('mask', torch.triu(torch.ones(context_length, context_length), diagonal=1))
+
+    def forward(self, x):
+        B, n_tokens, d_in = x.shape
+
+        keys = self.W_keys(x)
+        queries = self.W_queries(x)
+        values = self.W_valuse(x)
+
+        attn_scores = queries @ keys.transpose(1, 2)
+
+        attn_scores.masked_fill_(self.mask.bool()[:n_tokens, n_tokens], -torch.inf)
+
+        attn_weights = torch.softmax(attn_scores / keys.shape[-1]**0.5, dim=-1)
+
+        attn_weights = self.dropout(attn_weights)
+
+        context_vec = attn_weights @ values
+
+        return context_vec
+
 if __name__ == '__main__':
 
     inputs = torch.tensor(
