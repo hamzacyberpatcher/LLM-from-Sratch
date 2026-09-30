@@ -102,6 +102,7 @@ class MaskedDropoutSelfAttention(nn.Module):
 
 class CasualAttention(nn.Module):
     def __init__(self, d_in, d_out, context_length, bias=False, dropout=0.5):
+        super().__init__()
         self.d_out = d_out
         self.W_keys = nn.Linear(d_in, d_out, bias=bias)
         self.W_queries = nn.Linear(d_in, d_out, bias=bias)
@@ -119,7 +120,7 @@ class CasualAttention(nn.Module):
 
         attn_scores = queries @ keys.transpose(1, 2)
 
-        attn_scores.masked_fill_(self.mask.bool()[:n_tokens, n_tokens], -torch.inf)
+        attn_scores.masked_fill_(self.mask.bool()[:n_tokens, :n_tokens], -torch.inf)
 
         attn_weights = torch.softmax(attn_scores / keys.shape[-1]**0.5, dim=-1)
 
@@ -166,6 +167,7 @@ if __name__ == '__main__':
     # print('context vectors')
     # print(context_vecs)
 
-    sa = MaskedDropoutSelfAttention(3, 2)
+    batch = torch.stack((inputs, inputs), dim=0)
+    sa = CasualAttention(d_in=3, d_out=2, context_length=batch.shape[1], dropout=0.5)
 
-    print(sa(inputs))
+    print(sa(batch))
