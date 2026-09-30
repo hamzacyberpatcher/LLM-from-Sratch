@@ -140,6 +140,56 @@ class MultiHeadAttentionV1(nn.Module):
 
         return torch.cat([head(x) for head in self.heads], dim=-1)
 
+class MultiHeadAttentionV2(nn.Module):
+    def __init__(self, d_in, d_out, n_heads, context_length, bias=False, dropout=0.5):
+        super().__init__()
+
+        assert d_out % n_heads == 0, "d_out must be divisible by n_heads"
+
+        self.d_out = d_out
+        self.n_heads = n_heads
+        self.head_d = d_out // n_heads
+
+        self.W_keys = nn.Linear(d_in, d_out, bias)
+        self.W_queries = nn.Linear(d_in, d_out, bias)
+        self.W_values = nn.Linear(d_in, d_out, bias)
+
+        self.register_buffer('mask', torch.triu(torch.ones(context_length, context_length), diagonal=1))
+
+        self.dropout = nn.Dropout(dropout)
+
+        self.out_proj = nn.Linear(d_out, d_out)
+
+    def forward(self, x):
+        b, n_tokens, d_in = x.shape
+
+        keys = self.W_keys(x)
+        queries = self.W_queries(x)
+        values = self.W_values(x)
+
+        keys = keys.view(b, n_tokens, self.n_heads, self.head_d)
+        values = keys.view(b, n_tokens, self.n_heads, self.head_d)
+        queries = keys.view(b, n_tokens, self.n_heads, self.head_d)
+
+        keys = keys.transpose(1, 2)
+        queries = queries.transpose(1, 2)
+        values = values.transpose(1, 2)
+
+        attn_scores = queries @ keys.transpose(2, 3)
+        mask_bool = self.mask.bool()[:n_tokens, :n_tokens]
+        attn_scores.masked_fill_(mask_bool, -torch.inf)
+
+        attn_weights = torch.softmax(attn_scores / keys.shape[-1]**0.5, dim=-1)
+
+        attn_weights = self.dropout(attn_weights)
+
+        context_vec = (attn_weights @ values).transpose(1, 2)
+
+        context_vec = context_vec.contiguous().view(b, n_tokens, self.d_out)
+        context_vec = self.out_proj(context_vec)
+
+        return context_vec
+
 if __name__ == '__main__':
 
     inputs = torch.tensor(
@@ -178,6 +228,6 @@ if __name__ == '__main__':
     # print(context_vecs)
 
     batch = torch.stack((inputs, inputs), dim=0)
-    sa = MultiHeadAttentionV1(d_in=3, d_out=2, heads=2, context_length=batch.shape[1], dropout=0.5)
+    sa = MultiHeadAttentionV2(d_in=3, d_out=4, n_heads=2, context_length=batch.shape[1], dropout=0.5)
 
     print(sa(batch))
