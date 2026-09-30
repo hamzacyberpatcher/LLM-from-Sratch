@@ -1,4 +1,27 @@
 import torch
+import torch.nn as nn
+
+class SimpleAttentionV1(nn.Module):
+    def __init__(self, din, dout):
+        super().__init__()
+        self.dout = dout
+        self.W_key = nn.Parameter(torch.rand(din, dout))
+        self.W_query = nn.Parameter(torch.rand(din, dout))
+        self.W_value = nn.Parameter(torch.rand(din, dout))
+
+    def forward(self, x):
+        keys = x @ self.W_key
+        query = x @ self.W_query
+        value = x @ self.W_value
+
+        attn_scores = query @ keys.T
+        attn_weights = torch.softmax(attn_scores / keys.shape[-1]**0.5, dim=-1)
+
+        con_vec = attn_weights @ value
+
+        return con_vec
+
+
 
 if __name__ == '__main__':
 
@@ -14,25 +37,29 @@ if __name__ == '__main__':
     print('inputs')
     print(inputs)
 
-    attn_scores = torch.empty(inputs.shape[0], inputs.shape[0])
+    # attn_scores = torch.empty(inputs.shape[0], inputs.shape[0])
 
-    print(inputs.shape)
-    print(attn_scores.shape)
+    # print(inputs.shape)
+    # print(attn_scores.shape)
 
-    print('attention scores before calcs')
-    print(attn_scores)
+    # print('attention scores before calcs')
+    # print(attn_scores)
 
-    attn_scores = inputs @ inputs.T
+    # attn_scores = inputs @ inputs.T
 
-    print('attention scores after calc')
-    print(attn_scores)
+    # print('attention scores after calc')
+    # print(attn_scores)
 
-    attn_scores = torch.softmax(attn_scores, dim=-1)
+    # attn_scores = torch.softmax(attn_scores, dim=-1)
 
-    print('attention score after softmax')
-    print(attn_scores)
+    # print('attention score after softmax')
+    # print(attn_scores)
 
-    context_vecs = attn_scores @ inputs
+    # context_vecs = attn_scores @ inputs
 
-    print('context vectors')
-    print(context_vecs)
+    # print('context vectors')
+    # print(context_vecs)
+
+    sa = SimpleAttentionV1(3, 2)
+
+    print(sa(inputs))
