@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 
-class SimpleAttentionV1(nn.Module):
+class SelfAttentionV1(nn.Module):
     def __init__(self, din, dout):
         super().__init__()
         self.dout = dout
@@ -21,7 +21,7 @@ class SimpleAttentionV1(nn.Module):
 
         return con_vec
 
-class SimpleAttentionV2(nn.Module):
+class SelfAttentionV2(nn.Module):
     def __init__(self, din, dout, qkv_bias=False):
         super().__init__()
         self.dout = dout
@@ -78,6 +78,6 @@ if __name__ == '__main__':
     # print('context vectors')
     # print(context_vecs)
 
-    sa = SimpleAttentionV2(3, 2)
+    sa = SelfAttentionV2(3, 2)
 
     print(sa(inputs))
