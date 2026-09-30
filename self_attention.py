@@ -21,7 +21,25 @@ class SimpleAttentionV1(nn.Module):
 
         return con_vec
 
+class SimpleAttentionV2(nn.Module):
+    def __init__(self, din, dout, qkv_bias=False):
+        super().__init__()
+        self.dout = dout
+        self.W_key = nn.Linear(din, dout, bias=qkv_bias)
+        self.W_query = nn.Linear(din, dout, bias=qkv_bias)
+        self.W_value = nn.Linear(din, dout, bias=qkv_bias)
 
+    def forward(self, x):
+        keys = self.W_key(x)
+        query = self.W_query(x)
+        value = self.W_value(x)
+
+        attn_scores = query @ keys.T
+        attn_weights = torch.softmax(attn_scores / keys.shape[-1]**0.5, dim=-1)
+
+        con_vec = attn_weights @ value
+
+        return con_vec
 
 if __name__ == '__main__':
 
@@ -60,6 +78,6 @@ if __name__ == '__main__':
     # print('context vectors')
     # print(context_vecs)
 
-    sa = SimpleAttentionV1(3, 2)
+    sa = SimpleAttentionV2(3, 2)
 
     print(sa(inputs))
