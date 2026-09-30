@@ -41,6 +41,34 @@ class SelfAttentionV2(nn.Module):
 
         return con_vec
 
+class MaskedSelfAttention(nn.Module):
+    def __init__(self, din, dout, qkv_bias=False):
+        super().__init__()
+        self.dout = dout
+        self.W_key = nn.Linear(din, dout, bias=qkv_bias)
+        self.W_value = nn.Linear(din, dout, bias=qkv_bias)
+        self.W_query = nn.Linear(din, dout, bias=qkv_bias)
+
+    def forward(self, x):
+        keys = self.W_key(x)
+        queries = self.W_query(x)
+        values = self.W_value(x)
+
+        attn_scores = queries @ keys.T
+
+        context_len = attn_scores.shape[0]
+
+        mask = torch.triu(torch.ones(context_len, context_len), diagonal=1)
+        masked = attn_scores.masked_fill(mask.bool(), -torch.inf)
+
+        attn_weights = torch.softmax(masked / keys.shape[0]**0.5, dim=-1)
+
+        # print(attn_weights)
+
+        con_vec = attn_weights @ values
+
+        return con_vec
+
 if __name__ == '__main__':
 
     inputs = torch.tensor(
@@ -78,6 +106,6 @@ if __name__ == '__main__':
     # print('context vectors')
     # print(context_vecs)
 
-    sa = SelfAttentionV2(3, 2)
+    sa = MaskedSelfAttention(3, 2)
 
     print(sa(inputs))
