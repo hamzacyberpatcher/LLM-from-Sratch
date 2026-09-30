@@ -130,6 +130,16 @@ class CasualAttention(nn.Module):
 
         return context_vec
 
+class MultiHeadAttentionV1(nn.Module):
+    def __init__(self, d_in, d_out, context_length, heads, bias=False, dropout=0.5):
+        super().__init__()
+
+        self.heads = nn.ModuleList([CasualAttention(d_in, d_out, context_length, bias, dropout) for _ in range(heads)])
+
+    def forward(self, x):
+
+        return torch.cat([head(x) for head in self.heads], dim=-1)
+
 if __name__ == '__main__':
 
     inputs = torch.tensor(
@@ -168,6 +178,6 @@ if __name__ == '__main__':
     # print(context_vecs)
 
     batch = torch.stack((inputs, inputs), dim=0)
-    sa = CasualAttention(d_in=3, d_out=2, context_length=batch.shape[1], dropout=0.5)
+    sa = MultiHeadAttentionV1(d_in=3, d_out=2, heads=2, context_length=batch.shape[1], dropout=0.5)
 
     print(sa(batch))
