@@ -168,8 +168,8 @@ class MultiHeadAttentionV2(nn.Module):
         values = self.W_values(x)
 
         keys = keys.view(b, n_tokens, self.n_heads, self.head_d)
-        values = keys.view(b, n_tokens, self.n_heads, self.head_d)
-        queries = keys.view(b, n_tokens, self.n_heads, self.head_d)
+        values = values.view(b, n_tokens, self.n_heads, self.head_d)
+        queries = queries.view(b, n_tokens, self.n_heads, self.head_d)
 
         keys = keys.transpose(1, 2)
         queries = queries.transpose(1, 2)
