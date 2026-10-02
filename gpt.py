@@ -4,7 +4,7 @@ from self_attention import MultiHeadAttentionV2
 from config import GPT_CONFIG_124M
 
 
-class DummyGPTModel(nn.Module):
+class GPTModel(nn.Module):
     def __init__(self, cfg):
         super().__init__()
 
