@@ -1,5 +1,7 @@
 import torch
 import torch.nn as nn
+from self_attention import MultiHeadAttentionV2
+from config import GPT_CONFIG_124M
 
 
 class DummyGPTModel(nn.Module):
@@ -11,7 +13,7 @@ class DummyGPTModel(nn.Module):
         self.drop_emb = nn.Dropout(cfg['dropout'])
 
         self.trf_blocks = nn.Sequential(
-            *[DummyTransformer(cfg) for _ in range(cfg['n_heads'])]
+            *[TransformerBlock(cfg) for _ in range(cfg['n_heads'])]
         )
 
         self.final_norm = LayerNorm(cfg['emb_dim'])
@@ -33,12 +35,41 @@ class DummyGPTModel(nn.Module):
 
 
 
-class DummyTransformer(nn.Module):
+class TransformerBlock(nn.Module):
     def __init__(self, cfg):
-        pass
+        super().__init__()
+        self.att = MultiHeadAttentionV2(
+            d_in=cfg['emb_dim'],
+            d_out=cfg['emb_dim'],
+            n_heads=cfg['n_heads'],
+            context_length=cfg['context_length'],
+            bias=cfg['qvk_bias'],
+            dropout=cfg['dropout']
+        )
+        self.ff = FeedForward(cfg)
+        self.norm1 = LayerNorm(norm_shape=cfg['emb_dim'])
+        self.norm2 = LayerNorm(norm_shape=cfg['emb_dim'])
+
+        self.shortcut_drop = nn.Dropout(cfg['dropout'])
 
     def forward(self, x):
-        pass
+        shortcut = x
+
+        x = self.norm1(x)
+        x = self.att(x)
+        x = self.shortcut_drop(x)
+
+        x = shortcut + x
+
+        shortcut = x
+
+        x = self.norm2(x)
+        x = self.ff(x)
+        x = self.shortcut_drop(x)
+
+        x = shortcut + x
+
+        return x
 
 class LayerNorm(nn.Module):
     def __init__(self, norm_shape, eps=1e-5):
