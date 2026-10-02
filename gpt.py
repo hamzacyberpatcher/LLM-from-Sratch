@@ -14,7 +14,7 @@ class DummyGPTModel(nn.Module):
             *[DummyTransformer(cfg) for _ in range(cfg['n_heads'])]
         )
 
-        self.final_norm = DummyLayerNorm(cfg['emb_dim'])
+        self.final_norm = LayerNorm(cfg['emb_dim'])
         self.out_head = nn.Linear(cfg['emb_dim'], cfg['vocab_size'], bias=False)
 
     def forward(self, in_idx):
@@ -40,9 +40,16 @@ class DummyTransformer(nn.Module):
     def forward(self, x):
         pass
 
-class DummyLayerNorm(nn.Module):
+class LayerNorm(nn.Module):
     def __init__(self, norm_shape, eps=1e-5):
-        pass
+        super().__init__()
+        self.eps = eps
+        self.scale = nn.Parameter(torch.ones(norm_shape))
+        self.shift = nn.Parameter(torch.zeros(norm_shape))
+    
+    def forward(self, x: torch.Tensor):
+        mean = x.mean(dim=-1, keepdim=True)
+        var = x.var(dim=-1, keepdim=True, unbiased=False)
+        norm_x = (x - mean) / torch.sqrt(var + self.eps)
 
-    def forawrd(self, x):
-        pass
+        return self.scale * norm_x + self.shift
