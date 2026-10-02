@@ -53,3 +53,10 @@ class LayerNorm(nn.Module):
         norm_x = (x - mean) / torch.sqrt(var + self.eps)
 
         return self.scale * norm_x + self.shift
+
+class GeLU(nn.Module):
+    def __init__(self):
+        super().__init__()
+
+    def forward(self, x):
+        return 0.5 * x * (1 + torch.tanh(torch.tensor(2.0 / torch.pi) * (x + 0.044715 * torch.pow(x, 3))))
