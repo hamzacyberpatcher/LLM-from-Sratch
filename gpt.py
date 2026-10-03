@@ -3,6 +3,7 @@ import torch.nn as nn
 from self_attention import MultiHeadAttentionV2
 from config import GPT_CONFIG_124M
 import tiktoken
+from utils import generate_text_simple
 
 
 class GPTModel(nn.Module):
