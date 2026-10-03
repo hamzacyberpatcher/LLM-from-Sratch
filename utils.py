@@ -78,7 +78,7 @@ def evaluate_model(model, train_loader, val_loader, device, eval_iter):
     model.train()
     return train_loss, val_loss
 
-def generate_and_print_sample(model, tokenizer, device, start_context):
+def generate_and_print_sample(model, tokenizer, device, start_context, max_new_tokens=15):
     model.eval()
     context_size = model.pos_emb.weight.shape[0]
 
@@ -87,8 +87,8 @@ def generate_and_print_sample(model, tokenizer, device, start_context):
     with torch.no_grad():
         token_ids = generate(
             model=model,
-            idx=text_to_token_ids("Every effort moves you", tokenizer).to(device),
-            max_new_tokens=15,
+            idx=text_to_token_ids(start_context, tokenizer).to(device),
+            max_new_tokens=max_new_tokens,
             context_size=GPT_CONFIG_124M["context_length"],
             top_k=25,
             temperature=1.4
