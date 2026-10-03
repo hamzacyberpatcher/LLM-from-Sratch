@@ -1,4 +1,5 @@
 import torch
+from config import GPT_CONFIG_124M
 
 def generate_text_simple(model, idx, max_new_tokens, context_size): #A
     for _ in range(max_new_tokens):
@@ -84,9 +85,13 @@ def generate_and_print_sample(model, tokenizer, device, start_context):
     encoded = text_to_token_ids(start_context, tokenizer).to(device)
 
     with torch.no_grad():
-        token_ids = generate_text_simple(
-            model=model, idx=encoded,
-            max_new_tokens=50, context_size=context_size
+        token_ids = generate(
+            model=model,
+            idx=text_to_token_ids("Every effort moves you", tokenizer).to(device),
+            max_new_tokens=15,
+            context_size=GPT_CONFIG_124M["context_length"],
+            top_k=25,
+            temperature=1.4
         )
 
     decoded_text = token_ids_to_text(token_ids, tokenizer)
@@ -123,6 +128,6 @@ def train_model_simple(model, train_loader, val_loader, optimizer, device, num_e
                 print(f"Ep {epoch+1} (Step {global_step:06d}): "
                 f"Train loss {train_loss:.3f}, Val loss {val_loss:.3f}")
         
-        generate(model, tokenizer, device, start_context)
+        generate_and_print_sample(model, tokenizer, device, start_context)
     
     return train_losses, val_losses, track_tokens_seen
