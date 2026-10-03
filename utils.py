@@ -123,6 +123,6 @@ def train_model_simple(model, train_loader, val_loader, optimizer, device, num_e
                 print(f"Ep {epoch+1} (Step {global_step:06d}): "
                 f"Train loss {train_loss:.3f}, Val loss {val_loss:.3f}")
         
-        generate_and_print_sample(model, tokenizer, device, start_context)
+        generate(model, tokenizer, device, start_context)
     
     return train_losses, val_losses, track_tokens_seen
