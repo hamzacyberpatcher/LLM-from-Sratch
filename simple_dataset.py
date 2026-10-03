@@ -9,7 +9,7 @@ class GPTDataset:
 
         token_ids = tokenizer.encode(txt)
 
-        for i in range(1, len(token_ids) - maxlen):
+        for i in range(0, len(token_ids) - maxlen, stride):
             context = token_ids[i: i + maxlen]
             desired = token_ids[i + 1: i + maxlen + 1]
 
