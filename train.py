@@ -115,7 +115,7 @@ def main():
     num_epochs = 10
     train_losses, val_losses, tokens_seen, lrs = train_model(
         model, train_loader, val_loader, optimizer, device, n_epochs=num_epochs,
-        eval_freq=5, eval_iter=1, start_context="Every effort moves you",
+        eval_freq=5, eval_iter=1, start_context=args.start_context,
         warmup_steps=10, initial_lr=1e-5, min_lr=1e-5
     )
 
