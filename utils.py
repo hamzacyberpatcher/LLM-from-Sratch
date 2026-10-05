@@ -1,5 +1,6 @@
 import torch
 import math
+from tqdm.auto import tqdm
 from config import GPT_CONFIG_124M
 
 def generate_text_simple(model, idx, max_new_tokens, context_size): #A
@@ -133,9 +134,10 @@ def train_model_simple(model, train_loader, val_loader, optimizer, device, num_e
     
     return train_losses, val_losses, track_tokens_seen
 
-def train_model(model, train_loader, val_loader, optimizer, device, n_epochs,
-                eval_freq, eval_iter, start_context, warmup_steps=10,
-                initial_lr=3e-05, min_lr=1e-6):
+def train_model(model, train_loader, val_loader, optimizer,
+        device, n_epochs, eval_freq, eval_iter, start_context,
+        warmup_steps=10, initial_lr=3e-05, min_lr=1e-6,
+    ):
     train_losses, val_losses, track_tokens_seen, track_lrs = [], [], [], []
     tokens_seen, global_step = 0, -1
 
@@ -143,25 +145,33 @@ def train_model(model, train_loader, val_loader, optimizer, device, n_epochs,
     total_training_steps = len(train_loader) * n_epochs
     lr_increment = (peak_lr - initial_lr) / warmup_steps
 
-    for epoch in range(n_epochs):
+    epoch_bar = tqdm(range(n_epochs), desc="Overall Progress", unit="epoch")
+
+    for epoch in epoch_bar:
         model.train()
-        for input_batch, target_batch in train_loader:
+
+        batch_bar = tqdm(train_loader, desc=f"Epoch {epoch + 1}/{n_epochs}", leave=False, unit="batch",)
+
+        for input_batch, target_batch in batch_bar:
             optimizer.zero_grad()
             global_step += 1
 
             if global_step < warmup_steps:
                 lr = initial_lr + global_step * lr_increment
             else:
-                progress = ((global_step - warmup_steps) /
-                    (total_training_steps - warmup_steps))
+                progress = (global_step - warmup_steps) / max(
+                    1, (total_training_steps - warmup_steps)
+                )
                 lr = min_lr + (peak_lr - min_lr) * 0.5 * (
-                1 + math.cos(math.pi * progress))
+                    1 + math.cos(math.pi * progress)
+                )
 
             for param_group in optimizer.param_groups:
                 param_group["lr"] = lr
-                track_lrs.append(lr)
-                loss = calc_loss_batch(input_batch, target_batch, model, device)
-                loss.backward()
+            track_lrs.append(lr)
+
+            loss = calc_loss_batch(input_batch, target_batch, model, device)
+            loss.backward()
 
             if global_step > warmup_steps:
                 torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
@@ -169,19 +179,36 @@ def train_model(model, train_loader, val_loader, optimizer, device, n_epochs,
             optimizer.step()
             tokens_seen += input_batch.numel()
 
+            postfix_metrics = {"step": global_step, "loss": f"{loss.item():.4f}", "lr": f"{lr:.2e}", "tokens": f"{tokens_seen:,}",}
+
             if global_step % eval_freq == 0:
                 train_loss, val_loss = evaluate_model(
-                    model, train_loader, val_loader,
-                    device, eval_iter
+                    model, train_loader, val_loader, device, eval_iter
                 )
                 train_losses.append(train_loss)
                 val_losses.append(val_loss)
                 track_tokens_seen.append(tokens_seen)
-                print(f"Ep {epoch+1} (Iter {global_step:06d}): "
-                      f"Train loss {train_loss:.3f}, Val loss {val_loss:.3f}")
-        generate_and_print_sample(
-            model, train_loader.dataset.tokenizer,
-            device, start_context
+
+                tqdm.write(
+                    f"[Eval Step {global_step:06d}] "
+                    f"Train Loss: {train_loss:.4f} | Val Loss: {val_loss:.4f}"
+                )
+                
+                postfix_metrics["val_loss"] = f"{val_loss:.4f}"
+
+            batch_bar.set_postfix(postfix_metrics)
+
+        epoch_bar.set_postfix(
+            {
+                "last_train_loss": (
+                    f"{train_losses[-1]:.4f}" if train_losses else "N/A"
+                ),
+                "last_val_loss": (
+                    f"{val_losses[-1]:.4f}" if val_losses else "N/A"
+                ),
+            }
         )
+
+        generate_and_print_sample(model, train_loader.dataset.tokenizer, device, start_context)
 
     return train_losses, val_losses, track_tokens_seen, track_lrs
