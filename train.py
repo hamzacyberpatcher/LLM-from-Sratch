@@ -17,6 +17,13 @@ def parse_args():
         default="model_checkpoint.pt", 
         help="Path or name to save the trained model output (e.g., 'gpt_v1.pt')"
     )
+
+    parser.add_argument(
+            "--train_text", 
+            type=str, 
+            default="none", 
+            help="Path or name of the txt file to train the model on"
+        )
     
     parser.add_argument(
         "--save_optimizer", 
@@ -39,9 +46,14 @@ def main():
     model = GPTModel(GPT_CONFIG_124M)
     tokenizer = tiktoken.get_encoding('gpt2')
 
-    file_path = 'the-verdict.txt'
-    with open(file_path, 'r') as f:
-        text_data = f.read()
+    if os.path.exists(args.train_text):
+        with open(args.train_text, 'r') as f:
+            text_data = f.read()
+    else:
+        print(f'file {args.train_text} doesnot exist')
+        return
+
+    print(f'Using {args.train_text} to train the model')
 
     train_ratio = 0.9
     split_idx = int(len(text_data) * train_ratio)
