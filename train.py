@@ -21,7 +21,7 @@ def parse_args():
     parser.add_argument(
             "--train_text", 
             type=str, 
-            default="none", 
+            default='the-verdict.txt', 
             help="Path or name of the txt file to train the model on"
         )
     
@@ -36,6 +36,13 @@ def parse_args():
         type=str, 
         default=None, 
         help="Path to an existing .pt file to load weights and resume training"
+    )
+
+    parser.add_argument(
+        '--start_context',
+        type=str,
+        default='Every effort moves you',
+        help='start context of the generated text after every epoch'
     )
     
     return parser.parse_args()
@@ -106,10 +113,10 @@ def main():
     model.to(device)
 
     num_epochs = 10
-    train_losses, val_losses, tokens_seen = train_model_simple(
-        model, train_loader, val_loader, optimizer, device,
-        num_epochs=num_epochs, eval_freq=5, eval_iter=1,
-        start_context="Every effort moves you", tokenizer=tokenizer
+    train_losses, val_losses, tokens_seen, lrs = train_model(
+        model, train_loader, val_loader, optimizer, device, n_epochs=num_epochs,
+        eval_freq=5, eval_iter=1, start_context="Every effort moves you",
+        warmup_steps=10, initial_lr=1e-5, min_lr=1e-5
     )
 
     print(f"Saving training results to: {args.output_model}")
