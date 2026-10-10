@@ -115,10 +115,12 @@ gpt_m.to(device)
 
 tokenizer = tiktoken.get_encoding('gpt2')
 
+start_ctx = input('Input: ')
+
 torch.manual_seed(123)
 token_ids = generate(
     model=gpt_m,
-    idx=text_to_token_ids("Every effort moves you, ", tokenizer),
+    idx=text_to_token_ids(start_ctx, tokenizer),
     max_new_tokens=25,
     context_size=NEW_CONFIG["context_length"],
     top_k=50,
